@@ -31,7 +31,7 @@ const {
 
 const GOOGLE_LABEL = "Gemini / Antigravity";
 const GOOGLE_SIGN_IN_MESSAGE = "Google sign-in expired. Sign in with the Gemini CLI or Antigravity and refresh.";
-const ANTIGRAVITY_USER_AGENT = "antigravity/1.4.12 darwin/arm64";
+const ANTIGRAVITY_USER_AGENT = "antigravity/acp/1.5.27";
 
 function parseKeyringPayload(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -273,9 +273,12 @@ async function fetchGoogleQuotaWithToken(accessToken) {
   const bucketWindows = quotaResult.status === "fulfilled" ? parseGoogleQuotaBuckets(quotaResult.value) : [];
   const summaryWindows = summaryResult.status === "fulfilled" ? parseGoogleQuotaSummary(summaryResult.value) : [];
   const modelWindows = modelsResult.status === "fulfilled" ? parseAntigravityModels(modelsResult.value) : [];
-  const windows = (bucketWindows.length || summaryWindows.length)
-    ? mergeUniqueWindows(bucketWindows, summaryWindows)
-    : modelWindows;
+  const summaryHasGemini = summaryWindows.some((w) => /^gemini\b/i.test(w.name));
+  const windows = summaryHasGemini
+    ? summaryWindows
+    : (bucketWindows.length || summaryWindows.length)
+      ? mergeUniqueWindows(bucketWindows, summaryWindows)
+      : modelWindows;
 
   if (
     !windows.length

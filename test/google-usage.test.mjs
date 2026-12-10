@@ -69,6 +69,13 @@ test("parses Antigravity retrieveUserQuotaSummary groups and buckets", () => {
   const windows = parseGoogleQuotaSummary({
     groups: [
       {
+        displayName: "Gemini Models",
+        buckets: [
+          { bucketId: "1p-weekly", displayName: "Weekly Limit Remaining", window: "weekly", resetTime: "2026-11-08T15:10:49Z", remainingFraction: 0.9 },
+          { bucketId: "1p-5h", displayName: "Five Hour Limit Remaining", window: "5h", resetTime: "2026-11-01T20:10:49Z", remainingFraction: 0.9 },
+        ],
+      },
+      {
         displayName: "Claude and GPT models",
         buckets: [
           { bucketId: "3p-weekly", displayName: "Weekly Limit Remaining", window: "weekly", resetTime: "2026-11-08T15:10:49Z", remainingFraction: 0.75 },
@@ -78,13 +85,17 @@ test("parses Antigravity retrieveUserQuotaSummary groups and buckets", () => {
     ],
   });
   assert.deepEqual(windows.map((window) => window.name), [
-    "Claude and GPT models (weekly limit)",
-    "Claude and GPT models (5-hour limit)",
+    "Gemini · Weekly",
+    "Gemini · 5h",
+    "Claude/GPT · Weekly",
+    "Claude/GPT · 5h",
   ]);
-  assert.equal(windows[0].usedPercent, 25);
+  assert.equal(Math.round(windows[0].usedPercent), 10);
   assert.equal(windows[0].durationMinutes, 10_080);
-  assert.equal(Math.round(windows[1].usedPercent), 10);
-  assert.equal(windows[1].durationMinutes, 300);
+  assert.equal(windows[2].usedPercent, 25);
+  assert.equal(windows[2].durationMinutes, 10_080);
+  assert.equal(Math.round(windows[3].usedPercent), 10);
+  assert.equal(windows[3].durationMinutes, 300);
 });
 
 test("parses go-keyring-base64 payload from Antigravity keychain", () => {

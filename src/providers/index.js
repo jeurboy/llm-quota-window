@@ -2,6 +2,7 @@
 // Each module exports { provider, label, usagePageUrl, load, ping? }.
 const claude = require("./claude");
 const codex = require("./codex");
+const opencode = require("./opencode");
 const kimi = require("./kimi");
 const cursor = require("./cursor");
 const { gemini } = require("./google");
@@ -20,6 +21,7 @@ const mimo = require("./mimo");
 const quotaProviders = [
   claude,
   codex,
+  opencode,
   kimi,
   cursor,
   gemini,

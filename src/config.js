@@ -49,6 +49,13 @@ function claudeCredentialPaths() {
   ].filter(Boolean);
 }
 
+// --- OpenCode (local usage only; no remote quota) ---
+const OPENCODE_USAGE_PAGE_URL = "https://opencode.ai";
+function opencodeDbPath() {
+  const dataHome = process.env.XDG_DATA_HOME || join(homedir(), ".local", "share");
+  return process.env.OPENCODE_DB || join(dataHome, "opencode", "opencode.db");
+}
+
 // --- Codex ---
 const CODEX_USAGE_PAGE_URL = "https://chatgpt.com/codex/settings/usage";
 
@@ -141,7 +148,7 @@ const ANTIGRAVITY_OAUTH_CLIENT_ID = process.env.ANTIGRAVITY_OAUTH_CLIENT_ID || n
 const ANTIGRAVITY_OAUTH_CLIENT_SECRET = process.env.ANTIGRAVITY_OAUTH_CLIENT_SECRET || null;
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const CLOUD_CODE_LOAD_URL = "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist";
-const CLOUD_CODE_QUOTA_SUMMARY_URL = "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary";
+const CLOUD_CODE_QUOTA_SUMMARY_URL = "https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary";
 const CLOUD_CODE_QUOTA_URL = "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota";
 const CLOUD_CODE_MODELS_URL = "https://cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels";
 const GEMINI_USAGE_PAGE_URL = "https://antigravity.google";
@@ -215,6 +222,8 @@ module.exports = {
   CLAUDE_PROJECTS_ROOT,
   claudeCredentialPaths,
   CODEX_USAGE_PAGE_URL,
+  OPENCODE_USAGE_PAGE_URL,
+  opencodeDbPath,
   OPENROUTER_MANAGEMENT_KEY,
   OPENROUTER_CREDITS_URL,
   OPENROUTER_USAGE_PAGE_URL,

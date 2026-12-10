@@ -325,7 +325,7 @@ function render(providers) {
     state.classList.toggle("offline", !provider.connected && !provider.retrying);
     state.classList.toggle("retrying", Boolean(provider.retrying));
     card.querySelector(".windows").innerHTML = provider.windows.map(windowMarkup).join("") ||
-      (provider.needsWebLogin ? "<p class=\"empty\">Sign in to see your MiMo usage.</p>" : "<p class=\"empty\">No quota windows were returned by this account.</p>");
+      (provider.needsWebLogin ? "<p class=\"empty\">Sign in to see your MiMo usage.</p>" : provider.provider === "opencode" ? "" : "<p class=\"empty\">No quota windows were returned by this account.</p>");
     const error = card.querySelector(".error");
     if (provider.error) { error.hidden = false; error.textContent = provider.error; }
     if (provider.needsApiKey) renderApiKeyInput(card, provider);

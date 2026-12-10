@@ -67,10 +67,18 @@ function summaryWindowDurationMinutes(windowCode) {
 
 function summaryWindowSuffix(bucket) {
   const code = String(bucket?.window || "").toLowerCase();
-  if (code === "5h") return "5-hour limit";
-  if (code === "daily" || code === "24h" || code === "1d") return "daily limit";
-  if (code === "weekly" || code === "7d") return "weekly limit";
-  return typeof bucket?.displayName === "string" && bucket.displayName ? bucket.displayName : "limit";
+  if (code === "5h") return "5h";
+  if (code === "daily" || code === "24h" || code === "1d") return "Daily";
+  if (code === "weekly" || code === "7d") return "Weekly";
+  return typeof bucket?.displayName === "string" && bucket.displayName ? bucket.displayName : "Limit";
+}
+
+function compactSummaryGroupName(groupName) {
+  const trimmed = String(groupName || "").trim();
+  if (!trimmed) return "";
+  if (/^claude\s+and\s+gpt\s+models$/i.test(trimmed)) return "Claude/GPT";
+  if (/^gemini\s+models$/i.test(trimmed)) return "Gemini";
+  return trimmed.replace(/\s+models$/i, "");
 }
 
 // Parses Antigravity's retrieveUserQuotaSummary response (groups + buckets).
@@ -78,14 +86,14 @@ function parseGoogleQuotaSummary(payload) {
   const windows = [];
   const groups = Array.isArray(payload?.groups) ? payload.groups : [];
   for (const group of groups) {
-    const groupName = typeof group?.displayName === "string" ? group.displayName.trim() : "";
+    const groupName = compactSummaryGroupName(group?.displayName);
     const buckets = Array.isArray(group?.buckets) ? group.buckets : [];
     for (const bucket of buckets) {
       if (!bucket || bucket.disabled) continue;
       const fraction = Number(bucket.remainingFraction);
       const remainingFraction = Number.isFinite(fraction) ? Math.max(0, Math.min(1, fraction)) : 0;
       const suffix = summaryWindowSuffix(bucket);
-      const name = groupName ? `${groupName} (${suffix})` : suffix;
+      const name = groupName ? `${groupName} · ${suffix}` : suffix;
       windows.push({
         name,
         usedPercent: clampPercent((1 - remainingFraction) * 100),
@@ -141,6 +149,8 @@ function googlePlanLabel(loadCodeAssistResponse) {
     const cleaned = planType.replace(/[_-]+/g, " ").trim().toLowerCase();
     return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
   }
+  const paidName = loadCodeAssistResponse?.paidTier?.name;
+  if (typeof paidName === "string" && paidName.trim()) return paidName.trim();
   const tierId = loadCodeAssistResponse?.currentTier?.id;
   if (TIER_ID_LABELS[tierId]) return TIER_ID_LABELS[tierId];
   const tierName = loadCodeAssistResponse?.currentTier?.name;
