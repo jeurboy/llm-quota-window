@@ -167,15 +167,30 @@ function googleProjectId(loadCodeAssistResponse) {
 // Extracts public installed-app OAuth client pairs (clientId + clientSecret)
 // embedded in the local Antigravity (`agy`) or Gemini CLI executable at runtime,
 // keeping OAuth client strings out of this repository (same pattern as Kimi).
+// Go binaries concatenate strings without null terminators, so GOCSPX secrets
+// must be bounded to their standard 28-character body (35 chars total) to avoid
+// swallowing adjacent bytes from the string table.
 function extractGoogleOAuthClients(buffer) {
   if (!buffer) return [];
   const text = buffer.toString("latin1");
   const ids = [...new Set(text.match(/[0-9]{10,15}-[a-z0-9]{20,40}\.apps\.googleusercontent\.com/g) || [])];
-  const secrets = [...new Set(text.match(/GOCSPX-[A-Za-z0-9_-]{20,36}/g) || [])];
+  const secrets = [...new Set(text.match(/GOCSPX-[A-Za-z0-9_-]{28}/g) || [])];
   const pairs = [];
+  const seen = new Set();
+  const addPair = (clientId, clientSecret) => {
+    const key = `${clientId}\0${clientSecret}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    pairs.push({ clientId, clientSecret });
+  };
   const count = Math.min(ids.length, secrets.length);
   for (let index = 0; index < count; index += 1) {
-    pairs.push({ clientId: ids[index], clientSecret: secrets[index] });
+    addPair(ids[index], secrets[index]);
+  }
+  for (const clientId of ids) {
+    for (const clientSecret of secrets) {
+      addPair(clientId, clientSecret);
+    }
   }
   return pairs;
 }

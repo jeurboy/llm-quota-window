@@ -92,11 +92,14 @@ function renderTheme(themeState) {
 
 function renderUpdate(state) {
   updateState = state;
-  updateButton.disabled = state.status === "checking";
+  updateButton.disabled = state.status === "checking" || state.status === "downloading";
   if (state.status === "checking") updateButton.textContent = "Checking…";
-  else if (state.status === "available") updateButton.textContent = `Get v${state.latestVersion}`;
+  else if (state.status === "downloading") updateButton.textContent = `Downloading ${state.percent || 0}%`;
+  else if (state.status === "downloaded") updateButton.textContent = `Restart v${state.latestVersion}`;
+  else if (state.status === "available") updateButton.textContent = `Install v${state.latestVersion}`;
   else if (state.status === "up-to-date") updateButton.textContent = "Up to date";
   else if (state.status === "no-releases") updateButton.textContent = "No releases yet";
+  else if (state.status === "error") updateButton.textContent = "Retry update";
   else updateButton.textContent = "Check updates";
   updateButton.dataset.status = state.status;
 }
@@ -122,8 +125,11 @@ pingButton.addEventListener("click", async () => {
   } finally { pingButton.disabled = false; pingButton.textContent = "Ping All"; }
 });
 updateButton.addEventListener("click", async () => {
-  if (updateState.status === "available") await window.quotaWindow.openRelease();
-  else renderUpdate(await window.quotaWindow.checkForUpdates());
+  if (updateState.status === "available" || updateState.status === "downloaded") {
+    renderUpdate(await window.quotaWindow.installUpdate());
+  } else {
+    renderUpdate(await window.quotaWindow.checkForUpdates());
+  }
 });
 themeButton.addEventListener("click", () => {
   const nextTheme = themePreference === "system" ? "light" : themePreference === "light" ? "dark" : "system";

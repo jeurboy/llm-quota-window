@@ -154,12 +154,14 @@ function renderPinState(enabled) {
 }
 
 function renderUpdateState(state) {
-  updateButton.disabled = state.status === "checking";
+  updateButton.disabled = state.status === "checking" || state.status === "downloading";
   if (state.status === "checking") updateButton.textContent = "Checking…";
-  else if (state.status === "available") updateButton.textContent = `Get v${state.latestVersion}`;
+  else if (state.status === "downloading") updateButton.textContent = `Downloading ${state.percent || 0}%…`;
+  else if (state.status === "downloaded") updateButton.textContent = `Restart to install v${state.latestVersion}`;
+  else if (state.status === "available") updateButton.textContent = `Install v${state.latestVersion}`;
   else if (state.status === "up-to-date") updateButton.textContent = `Up to date · v${state.currentVersion}`;
   else if (state.status === "no-releases") updateButton.textContent = "No releases yet";
-  else if (state.status === "error") updateButton.textContent = "Update check failed";
+  else if (state.status === "error") updateButton.textContent = "Update failed · Retry";
   else updateButton.textContent = "Check updates";
   updateButton.dataset.status = state.status;
 }
@@ -564,8 +566,8 @@ startOnLoginCheckbox.addEventListener("change", async () => {
 });
 supportButton.addEventListener("click", () => window.quotaWindow.openDonate());
 updateButton.addEventListener("click", async () => {
-  if (updateButton.dataset.status === "available") {
-    await window.quotaWindow.openRelease();
+  if (updateButton.dataset.status === "available" || updateButton.dataset.status === "downloaded") {
+    renderUpdateState(await window.quotaWindow.installUpdate());
     return;
   }
   renderUpdateState(await window.quotaWindow.checkForUpdates());

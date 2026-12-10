@@ -1,6 +1,7 @@
 // Quota Window app shell: windows, tray, settings, alerts, updates, IPC, and
 // the orchestration layer over the per-provider modules in src/providers/.
 const { app, BrowserWindow, ipcMain, shell, screen, Menu, Tray, nativeImage, nativeTheme, Notification } = require("electron");
+const { autoUpdater } = require("electron-updater");
 const { join } = require("path");
 const { readSettingsFile, updateSettingsFile } = require("./settings-file");
 const { singleFlight } = require("./single-flight");
@@ -34,7 +35,9 @@ let lastQuotaRefreshAt = 0;
 let alwaysOnTopPreference = false;
 let themePreference = "system";
 let startOnLoginPreference = false;
-let updateState = { status: "idle", currentVersion: null, latestVersion: null, releaseUrl: RELEASES_PAGE_URL };
+let updateState = { status: "idle", currentVersion: null, latestVersion: null, percent: 0, releaseUrl: RELEASES_PAGE_URL };
+let autoUpdaterInitialized = false;
+let installAfterDownload = false;
 const quotaAlertState = new Map();
 let autoPingIntervalMinutes = 0;
 let autoPingTimer = null;
@@ -425,10 +428,47 @@ function isNewerVersion(candidate, current) {
   return false;
 }
 
+function initAutoUpdater() {
+  if (autoUpdaterInitialized || !app.isPackaged) return;
+  autoUpdaterInitialized = true;
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on("download-progress", (progress) => {
+    updateState = { ...updateState, status: "downloading", percent: Math.round(progress?.percent || 0), error: null };
+    broadcastUpdateState();
+  });
+  autoUpdater.on("update-downloaded", (info) => {
+    updateState = {
+      ...updateState,
+      status: "downloaded",
+      latestVersion: info?.version || updateState.latestVersion,
+      percent: 100,
+      error: null,
+    };
+    broadcastUpdateState();
+    if (installAfterDownload) {
+      installAfterDownload = false;
+      isQuitting = true;
+      autoUpdater.quitAndInstall(false, true);
+    }
+  });
+  autoUpdater.on("error", (error) => {
+    if (updateState.status === "downloading") {
+      installAfterDownload = false;
+      updateState = { ...updateState, status: "error", error: error?.message || "Update download failed" };
+      broadcastUpdateState();
+    }
+  });
+}
+
 function updateTrayItem() {
   if (updateState.status === "checking") return { label: "Checking for updates…", enabled: false };
+  if (updateState.status === "downloading") return { label: `Downloading update… ${updateState.percent || 0}%`, enabled: false };
+  if (updateState.status === "downloaded") {
+    return { label: `Restart to install v${updateState.latestVersion}`, click: () => installUpdate() };
+  }
   if (updateState.status === "available") {
-    return { label: `Update available: v${updateState.latestVersion}`, click: () => shell.openExternal(updateState.releaseUrl) };
+    return { label: `Install update: v${updateState.latestVersion}`, click: () => installUpdate() };
   }
   if (updateState.status === "no-releases") return { label: "No GitHub releases yet", click: () => shell.openExternal(RELEASES_PAGE_URL) };
   if (updateState.status === "up-to-date") return { label: `Up to date · v${updateState.currentVersion}`, click: () => checkForUpdates(true) };
@@ -438,6 +478,32 @@ function updateTrayItem() {
 function broadcastUpdateState() {
   sendToWindows("app:updateStateChanged", updateState);
   updateTrayMenu();
+}
+
+async function installUpdate() {
+  if (!app.isPackaged) {
+    shell.openExternal(updateState.releaseUrl || RELEASES_PAGE_URL);
+    return updateState;
+  }
+  initAutoUpdater();
+  if (updateState.status === "downloaded") {
+    isQuitting = true;
+    autoUpdater.quitAndInstall(false, true);
+    return updateState;
+  }
+  if (updateState.status === "downloading") return updateState;
+  installAfterDownload = true;
+  updateState = { ...updateState, status: "downloading", percent: 0, error: null };
+  broadcastUpdateState();
+  try {
+    await autoUpdater.checkForUpdates();
+    await autoUpdater.downloadUpdate();
+  } catch (error) {
+    installAfterDownload = false;
+    updateState = { ...updateState, status: "error", error: error?.message || "Update download failed" };
+    broadcastUpdateState();
+  }
+  return updateState;
 }
 
 async function checkForUpdates() {
@@ -576,6 +642,7 @@ ipcMain.handle("app:getVersion", () => app.getVersion());
 ipcMain.handle("app:getStartOnLogin", () => app.getLoginItemSettings().openAtLogin);
 ipcMain.handle("app:setStartOnLogin", (_, enabled) => setStartOnLogin(enabled));
 ipcMain.handle("app:checkForUpdates", checkForUpdates);
+ipcMain.handle("app:installUpdate", installUpdate);
 ipcMain.handle("app:openRelease", () => shell.openExternal(updateState.releaseUrl || RELEASES_PAGE_URL));
 ipcMain.handle("app:openDonate", () => shell.openExternal(DONATE_URL));
 ipcMain.handle("app:showDashboard", () => showMainWindow());

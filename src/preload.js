@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("quotaWindow", {
   getStartOnLogin: () => ipcRenderer.invoke("app:getStartOnLogin"),
   setStartOnLogin: (enabled) => ipcRenderer.invoke("app:setStartOnLogin", enabled),
   checkForUpdates: () => ipcRenderer.invoke("app:checkForUpdates"),
+  installUpdate: () => ipcRenderer.invoke("app:installUpdate"),
   openRelease: () => ipcRenderer.invoke("app:openRelease"),
   openDonate: () => ipcRenderer.invoke("app:openDonate"),
   showDashboard: () => ipcRenderer.invoke("app:showDashboard"),

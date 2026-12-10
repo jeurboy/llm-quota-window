@@ -1,6 +1,6 @@
 {
   "name": "quota-window",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "description": "A local desktop dashboard for Claude Code, Codex, Kimi Code, Cursor, Gemini, Antigravity, and GitHub Copilot subscription quota windows.",
   "author": "Quota Window Contributors",
   "main": "src/main.js",
@@ -58,9 +58,17 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "jeurboy",
+        "repo": "llm-quota-window"
+      }
+    ]
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "qrcode": "^1.5.4"
   }
 }
