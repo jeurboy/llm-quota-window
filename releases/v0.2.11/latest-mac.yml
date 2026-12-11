@@ -1,0 +1,11 @@
+version: 0.2.11
+files:
+  - url: Quota-Window-0.2.11-arm64-mac.zip
+    sha512: 7029+Lkfoa0HcjoAdpLITVahGcMe/RCcllXP5Ar5UuaUFHAMDJv6JBWch0Zs3gJ7jM/X+A+vsWjuj2g+Fd0KSw==
+    size: 114277881
+  - url: Quota-Window-0.2.11-arm64.dmg
+    sha512: PddZI79VHs1Q5zKiwZm+Vfk/w2woV1rd7UeQjLDtd/K0aKOJrArPY8SaCg/7rdz+sOxzKWZhXmoDejYXth3nlg==
+    size: 116353218
+path: Quota-Window-0.2.11-arm64-mac.zip
+sha512: 7029+Lkfoa0HcjoAdpLITVahGcMe/RCcllXP5Ar5UuaUFHAMDJv6JBWch0Zs3gJ7jM/X+A+vsWjuj2g+Fd0KSw==
+releaseDate: '2026-12-11T17:44:21.705Z'

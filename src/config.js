@@ -49,11 +49,21 @@ function claudeCredentialPaths() {
   ].filter(Boolean);
 }
 
-// --- OpenCode (local usage only; no remote quota) ---
+// --- OpenCode (local SQLite usage + optional OpenCode Go quota API) ---
+const OPENCODE_GO_API_KEY = process.env.OPENCODE_GO_API_KEY || process.env.OPENCODE_API_KEY || null;
+const OPENCODE_GO_USAGE_URL = "https://opencode.ai/zen/go/v1/usage";
 const OPENCODE_USAGE_PAGE_URL = "https://opencode.ai";
 function opencodeDbPath() {
   const dataHome = process.env.XDG_DATA_HOME || join(homedir(), ".local", "share");
   return process.env.OPENCODE_DB || join(dataHome, "opencode", "opencode.db");
+}
+function opencodeAuthPaths() {
+  const dataHome = process.env.XDG_DATA_HOME || join(homedir(), ".local", "share");
+  const configHome = process.env.XDG_CONFIG_HOME || join(homedir(), ".config");
+  return [
+    join(dataHome, "opencode", "auth.json"),
+    join(configHome, "opencode", "auth.json"),
+  ];
 }
 
 // --- Codex ---
@@ -222,8 +232,11 @@ module.exports = {
   CLAUDE_PROJECTS_ROOT,
   claudeCredentialPaths,
   CODEX_USAGE_PAGE_URL,
+  OPENCODE_GO_API_KEY,
+  OPENCODE_GO_USAGE_URL,
   OPENCODE_USAGE_PAGE_URL,
   opencodeDbPath,
+  opencodeAuthPaths,
   OPENROUTER_MANAGEMENT_KEY,
   OPENROUTER_CREDITS_URL,
   OPENROUTER_USAGE_PAGE_URL,
