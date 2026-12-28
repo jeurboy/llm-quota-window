@@ -1,6 +1,6 @@
 // Codex: rate limits and account usage read from the Codex CLI's app-server
 // over its line-delimited JSON protocol.
-const { app } = require("electron");
+const { appInfo } = require("../app-info");
 const {
   REQUEST_TIMEOUT_MS,
   CODEX_USAGE_PAGE_URL,
@@ -61,7 +61,7 @@ function callCodex(method, params = null) {
     (async () => {
       try {
         await request("initialize", {
-          clientInfo: { name: "Quota Window", title: "Quota Window", version: app.getVersion() },
+          clientInfo: { name: "Quota Window", title: "Quota Window", version: appInfo().version },
           capabilities: { experimentalApi: true, requestAttestation: false },
         });
         const result = await request(method, params);

@@ -2,7 +2,6 @@
 // (with token refresh against auth.kimi.com), plus monthly membership quota
 // from a separate kimi.com web sign-in granted by scanning a QR code with the
 // Kimi mobile app.
-const { app } = require("electron");
 const { readFileSync, renameSync, rmSync, writeFileSync } = require("fs");
 const { join } = require("path");
 const { randomUUID } = require("crypto");
@@ -29,6 +28,7 @@ const {
   parseMembershipStats,
 } = require("../kimi-membership");
 const { publish } = require("../bus");
+const { appInfo } = require("../app-info");
 
 function readKimiCredentials() {
   try {
@@ -113,7 +113,7 @@ async function getKimiCredentials() {
 // Kept apart from the CLI credentials: this is a separate kimi.com web login
 // the user grants by scanning a QR code with the Kimi mobile app.
 function kimiWebSessionPath() {
-  return join(app.getPath("userData"), "kimi-web-session.json");
+  return join(appInfo().userDataPath, "kimi-web-session.json");
 }
 
 function readKimiWebSession() {

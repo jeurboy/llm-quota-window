@@ -5,6 +5,8 @@ const { autoUpdater } = require("electron-updater");
 const { join } = require("path");
 const { readSettingsFile, updateSettingsFile } = require("./settings-file");
 const { singleFlight } = require("./single-flight");
+const { createWorkerClient } = require("./worker-client");
+const { appInfo } = require("./app-info");
 const { commandError } = require("./cli");
 const { subscribe } = require("./bus");
 const { quotaProviders, providerUsagePages, kimi, mimo } = require("./providers");
@@ -329,7 +331,7 @@ async function setProviderEnabled(provider, enabled) {
     }
   }
   updateTrayMenu();
-  const providers = await refreshAndBroadcast(true);
+  const providers = await refreshAfterChange();
   sendToWindows("app:providerSettingsChanged", providerSettings());
   return { enabled: providerEnabled(provider), providers };
 }
@@ -554,9 +556,15 @@ function createTray() {
   updateTrayMenu();
 }
 
+const quotaWorker = createWorkerClient(join(__dirname, "quota-worker.js"), () => ({ appInfo: appInfo() }));
+
+function loadProvider(entry) {
+  return entry.requiresMainProcess ? entry.load() : quotaWorker.call({ provider: entry.provider });
+}
+
 async function loadQuotas() {
   const enabledProviders = quotaProviders.filter((entry) => providerEnabled(entry.provider));
-  const providers = await Promise.allSettled(enabledProviders.map((entry) => entry.load()));
+  const providers = await Promise.allSettled(enabledProviders.map(loadProvider));
   latestQuotas = providers.map((result, index) => {
     if (result.status === "fulfilled") return result.value;
     const reason = result.reason;
@@ -595,6 +603,13 @@ async function refreshAndBroadcast(force = false) {
   return providers;
 }
 
+// A refresh already in progress predates a settings change, so let it finish
+// and then load again instead of returning its outdated result.
+async function refreshAfterChange() {
+  await refreshQuotas.pending()?.catch(() => {});
+  return refreshAndBroadcast(true);
+}
+
 async function pingAllProvidersRequest() {
   const quotas = await getQuotas();
   const connected = new Set(quotas.filter((entry) => entry.connected).map((entry) => entry.provider));
@@ -621,7 +636,7 @@ const pingAllProviders = singleFlight(pingAllProvidersRequest);
 // Provider modules publish lifecycle events through the bus instead of
 // depending on this file directly.
 subscribe("kimi:webLoginChanged", (state) => sendToWindows("kimi:webLoginChanged", state));
-subscribe("kimi:webSessionChanged", () => { refreshAndBroadcast(true).catch(() => {}); });
+subscribe("kimi:webSessionChanged", () => { refreshAfterChange().catch(() => {}); });
 
 ipcMain.handle("quota:refresh", (_, force = false) => getQuotas(Boolean(force)));
 ipcMain.handle("app:openUsage", (_, provider) => shell.openExternal(
@@ -656,7 +671,7 @@ ipcMain.handle("app:setApiKey", async (_, provider, key) => {
   }
   setApiKey(provider, key);
   if (key && String(key).trim() && !providerEnabled(provider)) await setProviderEnabled(provider, true);
-  else await refreshAndBroadcast(true);
+  else await refreshAfterChange();
   return { saved: Boolean(key && String(key).trim()) };
 });
 ipcMain.handle("mimo:openLogin", () => openMimoLogin());
@@ -664,7 +679,7 @@ ipcMain.handle("kimi:startWebLogin", () => kimi.startWebLogin());
 ipcMain.handle("kimi:cancelWebLogin", () => kimi.stopWebLogin());
 ipcMain.handle("kimi:signOutWeb", async () => {
   await kimi.signOutWeb();
-  return refreshAndBroadcast(true);
+  return refreshAfterChange();
 });
 ipcMain.on("app:showProviderMenu", (event) => showProviderMenu(BrowserWindow.fromWebContents(event.sender)));
 ipcMain.on("popup:fitHeight", (event, height) => {

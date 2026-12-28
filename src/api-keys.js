@@ -5,12 +5,12 @@
 // The settings file lives in Electron's per-user data directory (the same
 // file main.js uses for auto-ping and disabled-provider preferences).
 const { join } = require("path");
-const { app } = require("electron");
+const { appInfo } = require("./app-info");
 const { SETTINGS_FILE_NAME } = require("./config");
 const { readSettingsFile, updateSettingsFile } = require("./settings-file");
 
 function settingsPath() {
-  return join(app.getPath("userData"), SETTINGS_FILE_NAME);
+  return join(appInfo().userDataPath, SETTINGS_FILE_NAME);
 }
 
 // Returns a fresh settings object from disk, or {} when unreadable.

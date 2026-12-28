@@ -112,5 +112,7 @@ async function signOut() {
 
 module.exports = {
   provider: "mimo", label: "MiMo", usagePageUrl: MIMO_USAGE_PAGE_URL,
+  // load() reads cookies through Electron's session API, which workers lack.
+  requiresMainProcess: true,
   usesApiKey: false, load, signOut, parseUsage, SESSION_PARTITION,
 };
