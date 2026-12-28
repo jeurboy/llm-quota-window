@@ -36,6 +36,7 @@
       "package.json"
     ],
     "mac": {
+      "artifactName": "Quota-Window-${version}-${arch}-mac.${ext}",
       "icon": "assets/app-icon.icns",
       "category": "public.app-category.developer-tools",
       "hardenedRuntime": true,
@@ -48,6 +49,9 @@
         "zip"
       ]
     },
+    "dmg": {
+      "artifactName": "Quota-Window-${version}-${arch}.${ext}"
+    },
     "win": {
       "icon": "assets/app-icon.ico",
       "target": [
@@ -55,7 +59,11 @@
         "portable"
       ]
     },
+    "portable": {
+      "artifactName": "Quota-Window-${version}.${ext}"
+    },
     "nsis": {
+      "artifactName": "Quota-Window-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     },

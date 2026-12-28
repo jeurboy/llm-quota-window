@@ -14,7 +14,7 @@ Thank you for downloading Quota Window. This app shows usage from supported acco
 
 ## macOS (Apple Silicon)
 
-1. Download the latest `Quota Window-*-arm64.dmg` for a normal install, or `Quota Window-*-arm64-mac.zip` for a portable copy.
+1. Download the latest `Quota-Window-*-arm64.dmg` for a normal install, or `Quota-Window-*-arm64-mac.zip` for a portable copy.
 2. Open the DMG and drag **Quota Window** to **Applications**. For the ZIP, extract it and move `Quota Window.app` to **Applications**.
 3. Launch **Quota Window**.
 4. If macOS blocks the unsigned local build, Control-click the app, choose **Open**, then choose **Open** again.
